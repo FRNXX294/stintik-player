@@ -17,6 +17,7 @@
 | Запуск собранного | `dist\StintikPlayer.exe` или `run.bat` |
 | Запуск из исходников | `dotnet run -c Release` |
 | Публикация | `dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=None -p:DebugSymbols=false -o dist` |
+| Установщик | `powershell -NoProfile -ExecutionPolicy Bypass -File setup\build.ps1` → `setup\dist\StintikPlayerSetup.exe` (нужен Inno Setup 7.1.1 / 6.3+; локально `ISCC.exe` в `%TEMP%\opencode\inno\app`) |
 | История | `git log --oneline --decorate` |
 | Состояние | `git status` |
 
@@ -43,6 +44,11 @@
   режиме оба видны и кликабельны (`FullscreenDetector`);
 - самодостаточный single-file exe `dist\StintikPlayer.exe` (~72,3 МБ, .NET и NAudio внутри, иконка
   `app.ico`) и ярлык «Stintik Player» на рабочем столе;
+- установщик для отправки другу `setup\dist\StintikPlayerSetup.exe` (~67,8 МБ, Inno Setup 7.1.1,
+  исходник `setup\StintikPlayer.iss`, сборка `setup\build.ps1`): ставит плеер в
+  `%LOCALAPPDATA%\Programs\Stintik Player` без прав администратора, создаёт ярлыки в «Пуск» и на
+  рабочем столе, деинсталлятор; настройки `%APPDATA%\StintikPlayer` не удаляет; не подписан
+  (SmartScreen может предупредить);
 - плавное авто-сворачивание в трей при остановке музыки и плавное появление при возобновлении
   (задержка 0.4 с, скрытие 460 мс, появление 1000 мс `EaseInOut`; настройка `AutoHideOnStop` в трее);
 - защита от двойного запуска (Mutex + событие), тёмно-неоновый редизайн, векторное масштабирование.

@@ -16,7 +16,8 @@
   полноэкранных» — в полноэкранных играх скрыт под ними; в оконном режиме оба видны и кликабельны),
   плавное авто-сворачивание в трей при остановке музыки, защита от двойного запуска, тёмно-неоновый
   редизайн, векторное масштабирование. Собран самодостаточный single-file exe (~72,3 МБ) со
-  встроенной иконкой `app.ico`; на рабочем столе — ярлык `Stintik Player.lnk`.
+  встроенной иконкой `app.ico`; на рабочем столе — ярлык `Stintik Player.lnk`. Для передачи другу
+  собран установщик `setup\dist\StintikPlayerSetup.exe` (~67,8 МБ, Inno Setup 7.1.1).
 
 ## Что это
 
@@ -49,7 +50,12 @@
 
 - Готовый exe: `dist\StintikPlayer.exe` — **самодостаточный single-file** (~72,3 МБ): .NET runtime
   и NAudio упакованы внутрь, установленный .NET не требуется. Иконка `app.ico` встроена в exe.
-- Ярлык на рабочем столе: `Stintik Player.lnk` → `dist\StintikPlayer.exe` (иконка из exe).
+- Для передачи другу: один файл `setup\dist\StintikPlayerSetup.exe` (~67,8 МБ) — русский мастер
+  Inno Setup 7.1.1. Ставит плеер в `%LOCALAPPDATA%\Programs\Stintik Player` без прав администратора,
+  создаёт ярлыки в «Пуск» и на рабочем столе, деинсталлятор в «Приложениях»; настройки в
+  `%APPDATA%\StintikPlayer` при удалении не трогает. Нужна Windows 10 2004+ x64. Установщик без
+  цифровой подписи — SmartScreen может предупредить («Подробнее» → «Выполнить в любом случае»).
+- Ярлык на рабочем столе (у разработчика): `Stintik Player.lnk` → `dist\StintikPlayer.exe` (иконка из exe).
 - Либо `run.bat` в корне папки (запускает `dist\StintikPlayer.exe`, а если его нет — `dotnet run -c Release`).
 - У приложения нет окна в панели задач (`ShowInTaskbar=False`) — только карточка и иконка в трее.
 
@@ -81,6 +87,10 @@
 | `run.bat` | запуск exe или `dotnet run` |
 | `.gitignore` | исключены `bin/`, `obj/`, `dist/`, логи и т.п. |
 | `dist\StintikPlayer.exe` | опубликованная самодостаточная single-file сборка ~72,3 МБ (в git не входит) |
+| `setup\StintikPlayer.iss` | сценарий установщика Inno Setup 7.1.1 (русский мастер, per-user установка) |
+| `setup\build.ps1` | сборка установщика (ищет `ISCC.exe`; при отсутствии exe делает publish) |
+| `setup\README.md` | краткая инструкция по установщику |
+| `setup\dist\StintikPlayerSetup.exe` | готовый установщик ~67,8 МБ (в git не входит, покрыт `dist/`) |
 | `pleer.md` | этот файл |
 | `AGENTS.md` | краткая памятка для ИИ-агентов (с чего начать, команды, правила) |
 | `CHANGELOG.md` | история изменений (Keep a Changelog) |
@@ -330,6 +340,43 @@
   чёткие, обложка и хало масштабируются.
 - Трей: скрытие/возврат через UIA/иконку; balloon при первом ручном скрытии.
 
+- Установщик проверен полным циклом: тихая установка (`/VERYSILENT /DIR=<temp> /TASKS=desktopicon`)
+  — exit 0, установлены `StintikPlayer.exe` 72,3 МБ (0.2.0.0) и `unins000.exe`; ярлыки на рабочем
+  столе и в «Пуск» указывают на установленную копию; запись HKCU `Uninstall\{8F3B2C6E-5A1D-4E9B-9C7A-3D2F1B6E4A90}_is1`
+  (`DisplayName=Stintik Player`, `DisplayVersion=0.2.0`, `UninstallString`, `DisplayIcon`); установленная
+  копия запускается, окно видно, `error.log` нет; тихое удаление — exit 0, папка, ярлыки и запись
+  реестра удалены за 1,6 с; рабочий ярлык и dist-плеер восстановлены. Authenticode установщика —
+  `NotSigned` (SmartScreen предупредит).
+
+## Установщик (`setup`)
+
+- `setup\StintikPlayer.iss` — Inno Setup 7.1.1 (сценарий совместим с 6.3+); `.iss` сохранён с
+  UTF-8 BOM (кириллица в описаниях). `AppId={{8F3B2C6E-5A1D-4E9B-9C7A-3D2F1B6E4A90}`,
+  `AppName=Stintik Player`, `AppVersion=0.2.0`, `AppPublisher=Stintik`, `PrivilegesRequired=lowest`,
+  `DefaultDirName={localappdata}\Programs\Stintik Player`, `DisableDirPage=yes`,
+  `DisableProgramGroupPage=yes`, `ArchitecturesAllowed=x64compatible`,
+  `ArchitecturesInstallIn64BitMode=x64compatible`, `MinVersion=10.0.19041`, `Compression=lzma2/fast`,
+  `SolidCompression=yes`, `WizardStyle=modern`, `SetupIconFile=..\app.ico`,
+  `UninstallDisplayName={#AppName}`, `UninstallDisplayIcon={app}\StintikPlayer.exe`, русский язык
+  (`compiler:Languages\Russian.isl`).
+- Секции: `[Files]` — `..\dist\StintikPlayer.exe` → `{app}`; `[Icons]` — ярлык
+  `{autoprograms}\Stintik Player` и `{autodesktop}\Stintik Player` (задача `desktopicon`, отмечена
+  по умолчанию; `IconFilename={app}\StintikPlayer.exe`); `[Run]` — запуск после установки
+  (`nowait postinstall skipifsilent`); деинсталлятор `unins000.exe` создаётся Inno автоматически.
+  Настройки `%APPDATA%\StintikPlayer` не удаляются.
+- Сборка: `powershell -NoProfile -ExecutionPolicy Bypass -File setup\build.ps1` (или
+  `ISCC.exe setup\StintikPlayer.iss`). `build.ps1` ищет `ISCC.exe` в `ISCC_PATH`, PATH,
+  `%LOCALAPPDATA%\Programs\Inno Setup 7/6`, `Program Files (x86)\Inno Setup 7/6` и во временной
+  папке `%TEMP%\opencode\inno\app`; если нет `..\dist\StintikPlayer.exe` — сам запускает
+  self-contained publish. Результат — `setup\dist\StintikPlayerSetup.exe` (~67,8 МБ, ~12 с).
+- Локально Inno Setup 7.1.1 установлен только во временную папку `%TEMP%\opencode\inno\app`
+  (не в систему); на другой машине для пересборки нужен установленный Inno Setup 7.1.1 / 6.3+.
+- Тихая установка/удаление: `StintikPlayerSetup.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
+  /DIR="<папка>" /TASKS=desktopicon` и `unins000.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART`;
+  запись реестра — `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\{8F3B2C6E-5A1D-4E9B-9C7A-3D2F1B6E4A90}_is1`.
+- Установщик не подписан (`Authenticode: NotSigned`) — при запуске у друга возможен SmartScreen:
+  «Подробнее» → «Выполнить в любом случае».
+
 ## Известные ограничения и идеи для развития
 
 - **Обложки** ищутся только в каталоге Яндекс Музыки; для треков, которых там нет (или при несовпадении
@@ -393,8 +440,13 @@
   `SetWindowPos(нашHwnd, hwndПолноэкранногоОкна, 0,0,0,0, SWP_NOMOVE|SWP_NOSIZE|SWP_NOACTIVATE)`.
 - Запущенный `StintikPlayer.exe` блокирует пересборку/публикацию в `dist` — перед публикацией закрыть
   процесс, после проверки запустить `dist\StintikPlayer.exe` (или оставить как нужно пользователю).
-- Ярлык на рабочем столе: `Stintik Player.lnk` → `C:\Users\thega\Desktop\плеер\dist\StintikPlayer.exe`
+- Ярлык на рабочем столе (у разработчика): `Stintik Player.lnk` → `C:\Users\thega\Desktop\плеер\dist\StintikPlayer.exe`
   (рабочая папка — `dist`, иконка — из exe). Название приложения не менять — «Stintik Player».
+  При тестах установщика этот ярлык перезаписывается — сохранять копию `.lnk` и восстанавливать.
+- Inno Setup `.iss` с кириллицей сохранять с UTF-8 BOM; установщик собирается только при наличии
+  `..\dist\StintikPlayer.exe` (72,3 МБ self-contained). `setup\dist\` игнорируется git правилом `dist/`.
+- При тестовой установке `StintikPlayerSetup.exe` не забывать удалять тестовую копию (`unins000.exe
+  /VERYSILENT`) и восстанавливать рабочий ярлык + запущенный dist-плеер.
 
 ## Чек-лист следующей сессии
 
