@@ -13,32 +13,41 @@
 
     <Window.Resources>
 
-        <!-- Круглая иконка-кнопка для мелких действий -->
+        <!-- Векторные иконки (24×24), масштабируются геометрией без растровых подложек -->
+        <Geometry x:Key="PinGeometry">M16,9 V4 H17 C17.55,4 18,3.55 18,3 C18,2.45 17.55,2 17,2 H7 C6.45,2 6,2.45 6,3 C6,3.55 6.45,4 7,4 H8 V9 C8,10.66 6.66,12 5,12 V14 H10.97 V21 L11.97,22 L12.97,21 V14 H19 V12 C17.34,12 16,10.66 16,9 Z</Geometry>
+        <Geometry x:Key="CollapseGeometry">M4.5,7.5 L12,15 L19.5,7.5 M4.5,19.5 H19.5</Geometry>
+        <Geometry x:Key="CloseGeometry">M6.5,6.5 L17.5,17.5 M17.5,6.5 L6.5,17.5</Geometry>
+        <Geometry x:Key="PrevGeometry">M6,6 H8.8 V18 H6 Z M18,6 V18 L10.4,12 Z</Geometry>
+        <Geometry x:Key="NextGeometry">M18,6 H15.2 V18 H18 Z M6,6 V18 L13.6,12 Z</Geometry>
+        <Geometry x:Key="PlayGeometry">M8.5,5.2 L19,12 L8.5,18.8 Z</Geometry>
+        <Geometry x:Key="PauseGeometry">M6.5,5 H10.2 V19 H6.5 Z M13.8,5 H17.5 V19 H13.8 Z</Geometry>
+        <Geometry x:Key="NoteGeometry">M8.5,17.2 A2.9,2.2 0 1 1 5.6,15.1 V5.6 L18.4,3 V14.6 A2.9,2.2 0 1 1 15.5,12.5 V7.2 L8.5,8.7 Z</Geometry>
+
+        <!-- Круглая кнопка с векторной иконкой -->
         <Style x:Key="IconButton" TargetType="Button">
-            <Setter Property="Width" Value="22"/>
-            <Setter Property="Height" Value="22"/>
-            <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="Foreground" Value="#A6FFFFFF"/>
-            <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets"/>
-            <Setter Property="FontSize" Value="10"/>
+            <Setter Property="Background" Value="#14FFFFFF"/>
+            <Setter Property="BorderBrush" Value="#30FFFFFF"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Foreground" Value="#E9DEFF"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Focusable" Value="False"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="7">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
-                                              TextElement.FontFamily="{TemplateBinding FontFamily}"
-                                              TextElement.FontSize="{TemplateBinding FontSize}"
-                                              TextElement.Foreground="{TemplateBinding Foreground}"/>
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="999">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#26FFFFFF"/>
-                                <Setter Property="Foreground" Value="#FFFFFFFF"/>
+                                <Setter TargetName="Bd" Property="Background" Value="#3D8B5CF6"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#99A78BFA"/>
+                                <Setter Property="Foreground" Value="#FFFFFF"/>
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#40FFFFFF"/>
+                                <Setter TargetName="Bd" Property="Background" Value="#668B5CF6"/>
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter Property="Opacity" Value="0.3"/>
@@ -49,11 +58,18 @@
             </Setter>
         </Style>
 
+        <!-- Кнопки окна в верхней строке (без постоянной подложки) -->
+        <Style x:Key="WindowButton" TargetType="Button" BasedOn="{StaticResource IconButton}">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Foreground" Value="#D2C2F7"/>
+        </Style>
+
         <!-- Тёмный тултип -->
         <Style TargetType="ToolTip">
-            <Setter Property="Background" Value="#F2241D3A"/>
-            <Setter Property="Foreground" Value="#EDE9FE"/>
-            <Setter Property="BorderBrush" Value="#55A78BFA"/>
+            <Setter Property="Background" Value="#FA100822"/>
+            <Setter Property="Foreground" Value="#F3EBFF"/>
+            <Setter Property="BorderBrush" Value="#807C3AED"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="FontSize" Value="11"/>
             <Setter Property="FontFamily" Value="Segoe UI"/>
@@ -72,197 +88,346 @@
 
     </Window.Resources>
 
-    <Grid x:Name="Root">
-        <Viewbox Stretch="Uniform">
-            <Grid Width="440" Height="160">
+    <Grid x:Name="Root" Background="Transparent">
+        <Grid.RenderTransform>
+            <TranslateTransform x:Name="RootSlide" Y="0"/>
+        </Grid.RenderTransform>
 
-                <!-- ================= Карточка плеера ================= -->
-                <Border x:Name="Card" Margin="10" CornerRadius="26" BorderThickness="1.1"
-                        MouseLeftButtonDown="Card_MouseLeftButtonDown">
+        <!-- ================= Карточка плеера ================= -->
+        <Border x:Name="Card" Margin="10" CornerRadius="28" BorderThickness="1.2"
+                MouseLeftButtonDown="Card_MouseLeftButtonDown">
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <GradientStop Color="#FF090412" Offset="0"/>
+                    <GradientStop Color="#FF100720" Offset="0.5"/>
+                    <GradientStop Color="#FF1A0A33" Offset="1"/>
+                </LinearGradientBrush>
+            </Border.Background>
+            <Border.BorderBrush>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <GradientStop Color="#E6C084FC" Offset="0"/>
+                    <GradientStop Color="#667C3AED" Offset="0.42"/>
+                    <GradientStop Color="#CCE879F9" Offset="0.78"/>
+                    <GradientStop Color="#99A78BFA" Offset="1"/>
+                </LinearGradientBrush>
+            </Border.BorderBrush>
+            <Border.Effect>
+                <DropShadowEffect Color="#7C3AED" BlurRadius="24" ShadowDepth="0" Opacity="0.85"/>
+            </Border.Effect>
+
+            <Grid>
+                <!-- мягкие неоновые пятна внутри карточки -->
+                <Ellipse x:Name="AmbientGlowA" Width="200" Height="130" HorizontalAlignment="Left" VerticalAlignment="Top"
+                         Margin="-30,-35,0,0" IsHitTestVisible="False" Opacity="0.55">
+                    <Ellipse.Fill>
+                        <RadialGradientBrush Center="0.4,0.45" GradientOrigin="0.4,0.45" RadiusX="0.5" RadiusY="0.5">
+                            <GradientStop Color="#FF7C3AED" Offset="0"/>
+                            <GradientStop Color="#557C3AED" Offset="0.55"/>
+                            <GradientStop Color="#007C3AED" Offset="1"/>
+                        </RadialGradientBrush>
+                    </Ellipse.Fill>
+                </Ellipse>
+                <Ellipse x:Name="AmbientGlowB" Width="230" Height="150" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                         Margin="0,0,-40,-45" IsHitTestVisible="False" Opacity="0.45">
+                    <Ellipse.Fill>
+                        <RadialGradientBrush Center="0.58,0.48" GradientOrigin="0.58,0.48" RadiusX="0.5" RadiusY="0.5">
+                            <GradientStop Color="#FFC026D3" Offset="0"/>
+                            <GradientStop Color="#55A21CAF" Offset="0.5"/>
+                            <GradientStop Color="#00A21CAF" Offset="1"/>
+                        </RadialGradientBrush>
+                    </Ellipse.Fill>
+                </Ellipse>
+
+                <!-- тонкий блик по верхней кромке -->
+                <Border x:Name="TopSheen" Height="1" VerticalAlignment="Top" Margin="34,0,34,0" IsHitTestVisible="False">
                     <Border.Background>
-                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                            <GradientStop Color="#FF1D1632" Offset="0"/>
-                            <GradientStop Color="#FF100D1D" Offset="0.58"/>
-                            <GradientStop Color="#FF161027" Offset="1"/>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                            <GradientStop Color="#00FFFFFF" Offset="0"/>
+                            <GradientStop Color="#8CE9D5FF" Offset="0.5"/>
+                            <GradientStop Color="#00FFFFFF" Offset="1"/>
                         </LinearGradientBrush>
                     </Border.Background>
-                    <Border.BorderBrush>
-                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                            <GradientStop Color="#CC8B5CF6" Offset="0"/>
-                            <GradientStop Color="#55EC4899" Offset="0.5"/>
-                            <GradientStop Color="#AA22D3EE" Offset="1"/>
-                        </LinearGradientBrush>
-                    </Border.BorderBrush>
-                    <Border.Effect>
-                        <DropShadowEffect Color="#8B5CF6" BlurRadius="22" ShadowDepth="0" Opacity="0.5"/>
-                    </Border.Effect>
+                </Border>
 
-                    <Grid>
-                        <!-- тонкий блик по верхней кромке -->
-                        <Border Height="1" VerticalAlignment="Top" Margin="32,0,32,0" IsHitTestVisible="False">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition x:Name="MainRow" Height="107"/>
+                        <RowDefinition x:Name="ProgressRow" Height="14"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- верхняя часть: обложка + информация -->
+                    <Grid x:Name="ContentGrid" Grid.Row="0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition x:Name="CoverCol" Width="98"/>
+                            <ColumnDefinition x:Name="GapCol" Width="14"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Неоновая подсветка-кольцо, вспыхивает на сильных басах -->
+                        <Ellipse x:Name="BassHalo" Grid.Column="0" Width="108" Height="108" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                 Stroke="#D8B4FE" StrokeThickness="1.4" Visibility="Collapsed" IsHitTestVisible="False"
+                                 RenderTransformOrigin="0.5,0.5">
+                            <Ellipse.Effect>
+                                <DropShadowEffect Color="#E879F9" BlurRadius="14" ShadowDepth="0" Opacity="0.95"/>
+                            </Ellipse.Effect>
+                            <Ellipse.RenderTransform>
+                                <ScaleTransform x:Name="BassHaloScale" ScaleX="1" ScaleY="1"/>
+                            </Ellipse.RenderTransform>
+                        </Ellipse>
+
+                        <!-- Обложка: круг, вращается как пластинка; на басах слегка «подпрыгивает» -->
+                        <Border x:Name="ArtBorder" Grid.Column="0" Width="98" Height="98" CornerRadius="49"
+                                VerticalAlignment="Center" BorderThickness="1.2"
+                                RenderTransformOrigin="0.5,0.5">
+                            <Border.RenderTransform>
+                                <ScaleTransform x:Name="ArtPulseScale" ScaleX="1" ScaleY="1"/>
+                            </Border.RenderTransform>
+                            <Border.BorderBrush>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                    <GradientStop Color="#F2E9D5FF" Offset="0"/>
+                                    <GradientStop Color="#CC8B5CF6" Offset="0.38"/>
+                                    <GradientStop Color="#CCF472B6" Offset="0.72"/>
+                                    <GradientStop Color="#CC38BDF8" Offset="1"/>
+                                </LinearGradientBrush>
+                            </Border.BorderBrush>
                             <Border.Background>
-                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                    <GradientStop Color="#00FFFFFF" Offset="0"/>
-                                    <GradientStop Color="#66FFFFFF" Offset="0.5"/>
-                                    <GradientStop Color="#00FFFFFF" Offset="1"/>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                    <GradientStop Color="#FF2A1560" Offset="0"/>
+                                    <GradientStop Color="#FF150B2E" Offset="0.55"/>
+                                    <GradientStop Color="#FF0C0618" Offset="1"/>
                                 </LinearGradientBrush>
                             </Border.Background>
+                            <Border.Effect>
+                                <DropShadowEffect Color="#8B5CF6" BlurRadius="20" ShadowDepth="0" Opacity="0.75"/>
+                            </Border.Effect>
+                            <Grid>
+                                <Ellipse x:Name="ArtFallbackOrb" Width="82" Height="82" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+                                    <Ellipse.Fill>
+                                        <RadialGradientBrush>
+                                            <GradientStop Color="#A68B5CF6" Offset="0"/>
+                                            <GradientStop Color="#44D946EF" Offset="0.55"/>
+                                            <GradientStop Color="#00D946EF" Offset="1"/>
+                                        </RadialGradientBrush>
+                                    </Ellipse.Fill>
+                                </Ellipse>
+                                <Path x:Name="ArtFallbackGlyph" Data="{StaticResource NoteGeometry}" Fill="#F3E8FF"
+                                      Stretch="Uniform" Width="42" Height="42" HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0.95">
+                                    <Path.Effect>
+                                        <DropShadowEffect Color="#C084FC" BlurRadius="10" ShadowDepth="0" Opacity="0.8"/>
+                                    </Path.Effect>
+                                </Path>
+                                <Image x:Name="ArtImage" Stretch="UniformToFill" Visibility="Collapsed"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       RenderOptions.BitmapScalingMode="HighQuality" IsHitTestVisible="False">
+                                    <Image.Clip>
+                                        <EllipseGeometry x:Name="ArtClip" Center="49,49" RadiusX="49" RadiusY="49"/>
+                                    </Image.Clip>
+                                    <Image.RenderTransform>
+                                        <RotateTransform x:Name="ArtRotate" Angle="0" CenterX="49" CenterY="49"/>
+                                    </Image.RenderTransform>
+                                </Image>
+                                <Border x:Name="ArtSheen" CornerRadius="49" BorderThickness="1" BorderBrush="#40FFFFFF" IsHitTestVisible="False"/>
+                            </Grid>
                         </Border>
 
-                        <!-- Контент -->
-                        <Grid Margin="15,14,15,14">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="98"/>
-                                <ColumnDefinition Width="12"/>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
+                        <!-- Информация о треке -->
+                        <Grid x:Name="InfoGrid" Grid.Column="2">
+                            <Grid.RowDefinitions>
+                                <RowDefinition x:Name="TopRow" Height="22"/>
+                                <RowDefinition x:Name="TitleRow" Height="24"/>
+                                <RowDefinition x:Name="ArtistRow" Height="16"/>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition x:Name="ControlsRow" Height="38"/>
+                            </Grid.RowDefinitions>
 
-                            <!-- Обложка -->
-                            <Border Grid.Column="0" Width="98" Height="98" CornerRadius="20" VerticalAlignment="Center"
-                                    BorderThickness="1" BorderBrush="#40FFFFFF">
+                            <!-- верхняя строка: эквалайзер + источник + кнопки окна -->
+                            <Grid Grid.Row="0">
+                                <StackPanel x:Name="SourcePanel" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                    <Canvas x:Name="EqCanvas" Width="22" Height="13" VerticalAlignment="Center" Margin="0,0,7,0">
+                                        <Border x:Name="Eq1" Width="3" Height="3" Canvas.Left="0" Canvas.Bottom="0" CornerRadius="999">
+                                            <Border.Background>
+                                                <LinearGradientBrush StartPoint="0,1" EndPoint="0,0">
+                                                    <GradientStop Color="#FF7C3AED" Offset="0"/>
+                                                    <GradientStop Color="#FFC084FC" Offset="1"/>
+                                                </LinearGradientBrush>
+                                            </Border.Background>
+                                        </Border>
+                                        <Border x:Name="Eq2" Width="3" Height="3" Canvas.Left="6.1" Canvas.Bottom="0" CornerRadius="999">
+                                            <Border.Background>
+                                                <LinearGradientBrush StartPoint="0,1" EndPoint="0,0">
+                                                    <GradientStop Color="#FF8B5CF6" Offset="0"/>
+                                                    <GradientStop Color="#FFE879F9" Offset="1"/>
+                                                </LinearGradientBrush>
+                                            </Border.Background>
+                                        </Border>
+                                        <Border x:Name="Eq3" Width="3" Height="3" Canvas.Left="12.2" Canvas.Bottom="0" CornerRadius="999">
+                                            <Border.Background>
+                                                <LinearGradientBrush StartPoint="0,1" EndPoint="0,0">
+                                                    <GradientStop Color="#FFA855F7" Offset="0"/>
+                                                    <GradientStop Color="#FFF472B6" Offset="1"/>
+                                                </LinearGradientBrush>
+                                            </Border.Background>
+                                        </Border>
+                                        <Border x:Name="Eq4" Width="3" Height="3" Canvas.Left="18.3" Canvas.Bottom="0" CornerRadius="999">
+                                            <Border.Background>
+                                                <LinearGradientBrush StartPoint="0,1" EndPoint="0,0">
+                                                    <GradientStop Color="#FFEC4899" Offset="0"/>
+                                                    <GradientStop Color="#FF22D3EE" Offset="1"/>
+                                                </LinearGradientBrush>
+                                            </Border.Background>
+                                        </Border>
+                                    </Canvas>
+                                    <Border x:Name="SourceChip" Background="#337C3AED" CornerRadius="999" Padding="7,2,8,2"
+                                            VerticalAlignment="Center" BorderBrush="#667C3AED" BorderThickness="1">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Ellipse x:Name="SourceDot" Width="4.5" Height="4.5" Fill="#F0ABFC" Margin="0,0,5,0" VerticalAlignment="Center">
+                                                <Ellipse.Effect>
+                                                    <DropShadowEffect Color="#E879F9" BlurRadius="7" ShadowDepth="0" Opacity="0.95"/>
+                                                </Ellipse.Effect>
+                                            </Ellipse>
+                                            <TextBlock x:Name="SourceText" Text="МЕДИА" FontSize="8.5" FontWeight="SemiBold"
+                                                       Foreground="#E9DCFF" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                    <Button x:Name="PinButton" Style="{StaticResource WindowButton}"
+                                            ToolTip="Поверх всех окон" Click="PinButton_Click">
+                                        <Path x:Name="PinIcon" Data="{StaticResource PinGeometry}"
+                                              Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                              Stretch="Uniform" Width="11.5" Height="11.5"/>
+                                    </Button>
+                                    <Button x:Name="HideButton" Style="{StaticResource WindowButton}" Margin="2,0"
+                                            ToolTip="Свернуть в трей" Click="HideButton_Click">
+                                        <Path x:Name="CollapseIcon" Data="{StaticResource CollapseGeometry}"
+                                              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                              StrokeThickness="1.9" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                              Stretch="Uniform" Width="12" Height="12"/>
+                                    </Button>
+                                    <Button x:Name="CloseButton" Style="{StaticResource WindowButton}"
+                                            ToolTip="Закрыть плеер" Click="CloseButton_Click">
+                                        <Path x:Name="CloseIcon" Data="{StaticResource CloseGeometry}"
+                                              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                              StrokeThickness="1.9" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                              Stretch="Uniform" Width="10" Height="10"/>
+                                    </Button>
+                                </StackPanel>
+                            </Grid>
+
+                            <TextBlock x:Name="TitleText" Grid.Row="1" Text="Ничего не играет"
+                                       FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="17" FontWeight="SemiBold"
+                                       Foreground="#FAF7FF" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
+                                       VerticalAlignment="Center"/>
+
+                            <TextBlock x:Name="ArtistText" Grid.Row="2" Text="Запусти музыку — подхвачу автоматически"
+                                       FontFamily="Segoe UI" FontSize="11.5" Foreground="#BBA9DF"
+                                       TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
+                                       VerticalAlignment="Center"/>
+
+                            <!-- управление -->
+                            <Grid Grid.Row="4">
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                    <Button x:Name="PrevButton" Style="{StaticResource IconButton}" Width="30" Height="30"
+                                            Click="PrevButton_Click" ToolTip="Предыдущий трек">
+                                        <Path x:Name="PrevIcon" Data="{StaticResource PrevGeometry}"
+                                              Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                              Stretch="Uniform" Width="13" Height="13"/>
+                                    </Button>
+
+                                    <Button x:Name="PlayButton" Width="38" Height="38" Margin="6,0"
+                                            Cursor="Hand" Focusable="False" Click="PlayButton_Click" ToolTip="Играть / пауза">
+                                        <Button.Template>
+                                            <ControlTemplate TargetType="Button">
+                                                <Border x:Name="PlayBd" CornerRadius="999" BorderThickness="1" BorderBrush="#59FFFFFF">
+                                                    <Border.Background>
+                                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                            <GradientStop Color="#FF8B5CF6" Offset="0"/>
+                                                            <GradientStop Color="#FFB14BF0" Offset="0.5"/>
+                                                            <GradientStop Color="#FFE64BC7" Offset="1"/>
+                                                        </LinearGradientBrush>
+                                                    </Border.Background>
+                                                    <Border.Effect>
+                                                        <DropShadowEffect Color="#C026D3" BlurRadius="16" ShadowDepth="0" Opacity="0.85"/>
+                                                    </Border.Effect>
+                                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                </Border>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="PlayBd" Property="Opacity" Value="0.9"/>
+                                                    </Trigger>
+                                                    <Trigger Property="IsPressed" Value="True">
+                                                        <Setter TargetName="PlayBd" Property="Opacity" Value="0.72"/>
+                                                    </Trigger>
+                                                    <Trigger Property="IsEnabled" Value="False">
+                                                        <Setter TargetName="PlayBd" Property="Opacity" Value="0.3"/>
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Button.Template>
+                                        <Button.Content>
+                                            <Grid>
+                                                <Path x:Name="PlayIcon" Data="{StaticResource PlayGeometry}" Fill="#FFFFFF"
+                                                      Stretch="Uniform" Width="15" Height="15"/>
+                                                <Path x:Name="PauseIcon" Data="{StaticResource PauseGeometry}" Fill="#FFFFFF"
+                                                      Stretch="Uniform" Width="13" Height="14" Visibility="Collapsed"/>
+                                            </Grid>
+                                        </Button.Content>
+                                    </Button>
+
+                                    <Button x:Name="NextButton" Style="{StaticResource IconButton}" Width="30" Height="30"
+                                            Click="NextButton_Click" ToolTip="Следующий трек">
+                                        <Path x:Name="NextIcon" Data="{StaticResource NextGeometry}"
+                                              Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                              Stretch="Uniform" Width="13" Height="13"/>
+                                    </Button>
+                                </StackPanel>
+
+                                <TextBlock x:Name="TimeText" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                           Text="" FontFamily="Consolas" FontSize="11" Foreground="#C4B2EB"/>
+                            </Grid>
+                        </Grid>
+                    </Grid>
+
+                    <!-- полоса прогресса (клик = перемотка) -->
+                    <Border x:Name="ProgressHit" Grid.Row="1" Background="Transparent" Cursor="Hand" ToolTip="Перемотать"
+                            MouseLeftButtonDown="Progress_MouseLeftButtonDown">
+                        <Grid x:Name="ProgressTrack" Height="4" VerticalAlignment="Center" Background="Transparent">
+                            <Border x:Name="ProgressTrackBg" CornerRadius="999" Background="#33FFFFFF"/>
+                            <Border x:Name="ProgressFill" HorizontalAlignment="Left" Width="0" CornerRadius="999">
                                 <Border.Background>
-                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                        <GradientStop Color="#3A2C6B" Offset="0"/>
-                                        <GradientStop Color="#1B1438" Offset="1"/>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                        <GradientStop Color="#FF8B5CF6" Offset="0"/>
+                                        <GradientStop Color="#FFE879F9" Offset="0.55"/>
+                                        <GradientStop Color="#FF22D3EE" Offset="1"/>
                                     </LinearGradientBrush>
                                 </Border.Background>
                                 <Border.Effect>
-                                    <DropShadowEffect Color="#7C3AED" BlurRadius="18" ShadowDepth="0" Opacity="0.55"/>
+                                    <DropShadowEffect Color="#C084FC" BlurRadius="9" ShadowDepth="0" Opacity="0.9"/>
                                 </Border.Effect>
-                                <Grid>
-                                    <TextBlock x:Name="ArtFallbackGlyph" Text="♫" FontSize="42" Foreground="#D8C9FF"
-                                               HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0.9"/>
-                                    <Border x:Name="ArtImageHost" CornerRadius="19" Margin="1" Visibility="Collapsed"/>
-                                </Grid>
                             </Border>
-
-                            <!-- Информация о треке -->
-                            <Grid Grid.Column="2">
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="20"/>
-                                    <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="*"/>
-                                    <RowDefinition Height="34"/>
-                                </Grid.RowDefinitions>
-
-                                <!-- верхняя строка: эквалайзер + источник + кнопки окна -->
-                                <Grid Grid.Row="0">
-                                    <StackPanel x:Name="SourcePanel" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
-                                        <Canvas x:Name="EqCanvas" Width="20" Height="12" VerticalAlignment="Center" Margin="1,0,8,0">
-                                            <Border x:Name="Eq1" Width="3" Height="3" Canvas.Left="0" Canvas.Bottom="0" CornerRadius="1.5" Background="#C084FC"/>
-                                            <Border x:Name="Eq2" Width="3" Height="3" Canvas.Left="5.5" Canvas.Bottom="0" CornerRadius="1.5" Background="#E879F9"/>
-                                            <Border x:Name="Eq3" Width="3" Height="3" Canvas.Left="11" Canvas.Bottom="0" CornerRadius="1.5" Background="#F472B6"/>
-                                            <Border x:Name="Eq4" Width="3" Height="3" Canvas.Left="16.5" Canvas.Bottom="0" CornerRadius="1.5" Background="#22D3EE"/>
-                                        </Canvas>
-                                        <Border Background="#1FFFFFFF" CornerRadius="7" Padding="7,2,7,2" VerticalAlignment="Center">
-                                            <TextBlock x:Name="SourceText" Text="МЕДИА" FontSize="9" FontWeight="SemiBold"
-                                                       Foreground="#D9C9FF"/>
-                                        </Border>
-                                    </StackPanel>
-
-                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                        <Button x:Name="PinButton" Style="{StaticResource IconButton}" Content="&#xE718;"
-                                                ToolTip="Поверх всех окон" Click="PinButton_Click"/>
-                                        <Button x:Name="HideButton" Style="{StaticResource IconButton}" Content="&#xE921;"
-                                                Margin="1,0" ToolTip="Свернуть в трей" Click="HideButton_Click"/>
-                                        <Button x:Name="CloseButton" Style="{StaticResource IconButton}" Content="&#xE8BB;"
-                                                ToolTip="Закрыть плеер" Click="CloseButton_Click"/>
-                                    </StackPanel>
-                                </Grid>
-
-                                <TextBlock x:Name="TitleText" Grid.Row="1" Text="Ничего не играет"
-                                           FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="16.5" FontWeight="SemiBold"
-                                           Foreground="#F7F4FF" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
-                                           Margin="0,3,0,0"/>
-
-                                <TextBlock x:Name="ArtistText" Grid.Row="2" Text="Запусти музыку — подхвачу автоматически"
-                                           FontFamily="Segoe UI" FontSize="11.5" Foreground="#A9A2C4"
-                                           TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" Margin="0,1,0,0"/>
-
-                                <!-- управление -->
-                                <Grid Grid.Row="4" Height="34">
-                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
-                                        <Button x:Name="PrevButton" Style="{StaticResource IconButton}" Width="28" Height="28"
-                                                FontSize="13" Content="&#xE892;" Click="PrevButton_Click" ToolTip="Предыдущий трек"/>
-                                        <Button x:Name="PlayButton" Width="34" Height="34" Margin="5,0"
-                                                Cursor="Hand" Focusable="False" Click="PlayButton_Click" ToolTip="Играть / пауза">
-                                            <Button.Template>
-                                                <ControlTemplate TargetType="Button">
-                                                    <Border x:Name="PlayBd" CornerRadius="17">
-                                                        <Border.Background>
-                                                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                                                <GradientStop Color="#9B6BFF" Offset="0"/>
-                                                                <GradientStop Color="#E64BC7" Offset="1"/>
-                                                            </LinearGradientBrush>
-                                                        </Border.Background>
-                                                        <Border.Effect>
-                                                            <DropShadowEffect Color="#A855F7" BlurRadius="14" ShadowDepth="0" Opacity="0.7"/>
-                                                        </Border.Effect>
-                                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                                          TextElement.FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
-                                                                          TextElement.FontSize="11"
-                                                                          TextElement.Foreground="White"/>
-                                                    </Border>
-                                                    <ControlTemplate.Triggers>
-                                                        <Trigger Property="IsMouseOver" Value="True">
-                                                            <Setter TargetName="PlayBd" Property="Opacity" Value="0.88"/>
-                                                        </Trigger>
-                                                        <Trigger Property="IsPressed" Value="True">
-                                                            <Setter TargetName="PlayBd" Property="Opacity" Value="0.7"/>
-                                                        </Trigger>
-                                                        <Trigger Property="IsEnabled" Value="False">
-                                                            <Setter TargetName="PlayBd" Property="Opacity" Value="0.35"/>
-                                                        </Trigger>
-                                                    </ControlTemplate.Triggers>
-                                                </ControlTemplate>
-                                            </Button.Template>
-                                            <Button.Content>&#xE768;</Button.Content>
-                                        </Button>
-                                        <Button x:Name="NextButton" Style="{StaticResource IconButton}" Width="28" Height="28"
-                                                FontSize="13" Content="&#xE893;" Click="NextButton_Click" ToolTip="Следующий трек"/>
-                                    </StackPanel>
-
-                                    <TextBlock x:Name="TimeText" HorizontalAlignment="Right" VerticalAlignment="Center"
-                                               Text="" FontSize="10.5" Foreground="#9C95B8" FontWeight="Medium"/>
-                                </Grid>
-                            </Grid>
+                            <Ellipse x:Name="ProgressThumb" Width="8" Height="8" HorizontalAlignment="Left" VerticalAlignment="Center"
+                                     Fill="#FAF5FF" Visibility="Collapsed">
+                                <Ellipse.Effect>
+                                    <DropShadowEffect Color="#E879F9" BlurRadius="8" ShadowDepth="0" Opacity="0.95"/>
+                                </Ellipse.Effect>
+                            </Ellipse>
                         </Grid>
-
-                        <!-- Полоса прогресса (клик = перемотка) -->
-                        <Border x:Name="ProgressHit" VerticalAlignment="Bottom" Height="16" Margin="15,0,15,0"
-                                Background="Transparent" Cursor="Hand" ToolTip="Перемотать"
-                                MouseLeftButtonDown="Progress_MouseLeftButtonDown">
-                            <Border x:Name="ProgressTrack" Height="3" CornerRadius="1.5" Background="#26FFFFFF"
-                                    VerticalAlignment="Center" HorizontalAlignment="Stretch">
-                                <Border x:Name="ProgressFill" HorizontalAlignment="Left" Width="0" CornerRadius="1.5">
-                                    <Border.Background>
-                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                            <GradientStop Color="#A78BFA" Offset="0"/>
-                                            <GradientStop Color="#F472B6" Offset="0.55"/>
-                                            <GradientStop Color="#22D3EE" Offset="1"/>
-                                        </LinearGradientBrush>
-                                    </Border.Background>
-                                    <Border.Effect>
-                                        <DropShadowEffect Color="#C084FC" BlurRadius="8" ShadowDepth="0" Opacity="0.8"/>
-                                    </Border.Effect>
-                                </Border>
-                            </Border>
-                        </Border>
-                    </Grid>
-                </Border>
-
-                <!-- ================= Уголок для изменения размера ================= -->
-                <Border x:Name="ResizeGrip" Width="30" Height="30" HorizontalAlignment="Right" VerticalAlignment="Bottom"
-                        Background="Transparent" Cursor="SizeNWSE" ToolTip="Потяни, чтобы изменить размер"
-                        MouseLeftButtonDown="Grip_MouseLeftButtonDown" MouseMove="Grip_MouseMove"
-                        MouseLeftButtonUp="Grip_MouseLeftButtonUp">
-                    <Path Stroke="#6BFFFFFF" StrokeThickness="1.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
-                          HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,17,17"
-                          Data="M 0,9 L 9,0 M 6,9 L 9,6" IsHitTestVisible="False"/>
-                </Border>
-
+                    </Border>
+                </Grid>
             </Grid>
-        </Viewbox>
+        </Border>
+
+        <!-- ================= Уголок для изменения размера ================= -->
+        <Border x:Name="ResizeGrip" Width="28" Height="28" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                Background="Transparent" Cursor="SizeNWSE" ToolTip="Потяни, чтобы изменить размер"
+                MouseLeftButtonDown="Grip_MouseLeftButtonDown" MouseMove="Grip_MouseMove"
+                MouseLeftButtonUp="Grip_MouseLeftButtonUp">
+            <Path x:Name="GripIcon" Width="9" Height="9" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                  Margin="0,0,16,16" Stretch="Uniform" Data="M 0,9 L 9,0 M 5.5,9 L 9,5.5"
+                  Stroke="#8CFFFFFF" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                  IsHitTestVisible="False"/>
+        </Border>
+
     </Grid>
 </Window>

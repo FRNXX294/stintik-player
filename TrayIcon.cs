@@ -10,29 +10,48 @@ namespace StintikPlayer;
 public sealed class TrayIcon : IDisposable
 {
     private readonly NotifyIcon _notify;
-    private readonly ToolStripMenuItem _topmostItem;
+    private readonly ToolStripMenuItem _modeAlwaysItem;
+    private readonly ToolStripMenuItem _modeExceptFullscreenItem;
+    private readonly ToolStripMenuItem _modeNormalItem;
+    private readonly ToolStripMenuItem _autoHideItem;
 
     public event Action? ToggleVisibility;
-    public event Action? ToggleTopmost;
+    public event Action<int>? TopmostModeChanged;
+    public event Action<bool>? AutoHideToggled;
     public event Action? ExitRequested;
 
-    public TrayIcon(bool topmost)
+    public TrayIcon(int topmostMode, bool autoHideOnStop)
     {
         var menu = new ContextMenuStrip();
 
         var showItem = new ToolStripMenuItem("Показать / скрыть");
         showItem.Click += (_, _) => ToggleVisibility?.Invoke();
 
-        _topmostItem = new ToolStripMenuItem("Поверх всех окон") { Checked = topmost };
-        _topmostItem.Click += (_, _) => ToggleTopmost?.Invoke();
+        _modeAlwaysItem = new ToolStripMenuItem("Поверх всех окон");
+        _modeAlwaysItem.Click += (_, _) => TopmostModeChanged?.Invoke(AppSettings.ModeAlwaysOnTop);
 
-        var exitItem = new ToolStripMenuItem("Выход");
-        exitItem.Click += (_, _) => ExitRequested?.Invoke();
+        _modeExceptFullscreenItem = new ToolStripMenuItem("Поверх всех, кроме полноэкранных");
+        _modeExceptFullscreenItem.Click += (_, _) => TopmostModeChanged?.Invoke(AppSettings.ModeExceptFullscreen);
+
+        _modeNormalItem = new ToolStripMenuItem("Не поверх окон");
+        _modeNormalItem.Click += (_, _) => TopmostModeChanged?.Invoke(AppSettings.ModeNormal);
+
+        _autoHideItem = new ToolStripMenuItem("Сворачивать в трей при остановке музыки")
+        {
+            CheckOnClick = true,
+            Checked = autoHideOnStop,
+        };
+        _autoHideItem.Click += (_, _) => AutoHideToggled?.Invoke(_autoHideItem.Checked);
 
         menu.Items.Add(showItem);
-        menu.Items.Add(_topmostItem);
         menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add(exitItem);
+        menu.Items.Add(_modeAlwaysItem);
+        menu.Items.Add(_modeExceptFullscreenItem);
+        menu.Items.Add(_modeNormalItem);
+        menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add(_autoHideItem);
+        menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add(new ToolStripMenuItem("Выход", null, (_, _) => ExitRequested?.Invoke()));
 
         _notify = new NotifyIcon
         {
@@ -46,9 +65,21 @@ public sealed class TrayIcon : IDisposable
             if (e.Button == MouseButtons.Left)
                 ToggleVisibility?.Invoke();
         };
+
+        SetTopmostMode(topmostMode);
     }
 
-    public void SetTopmostChecked(bool value) => _topmostItem.Checked = value;
+    public void SetTopmostMode(int mode)
+    {
+        _modeAlwaysItem.Checked = mode == AppSettings.ModeAlwaysOnTop;
+        _modeExceptFullscreenItem.Checked = mode == AppSettings.ModeExceptFullscreen;
+        _modeNormalItem.Checked = mode == AppSettings.ModeNormal;
+    }
+
+    public void SetAutoHide(bool enabled)
+    {
+        _autoHideItem.Checked = enabled;
+    }
 
     public void ShowBalloon(string title, string text)
     {

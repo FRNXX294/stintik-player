@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Windows.Media.Control;
 using Windows.Storage.Streams;
@@ -13,6 +14,7 @@ public sealed class MediaSnapshot
     public string Album { get; init; } = "";
     public string Source { get; init; } = "Медиа";
     public string ArtKey { get; init; } = "";
+    public int ArtRevision { get; init; }
     public byte[]? Art { get; init; }
     public bool Playing { get; init; }
     public bool HasTimeline { get; init; }
@@ -32,10 +34,15 @@ public sealed class MediaSnapshot
 /// </summary>
 public sealed class MediaSessionService : IDisposable
 {
+    private const int HighResCoverMinWidth = 500;
+
+    private readonly CoverArtService _covers = new();
     private GlobalSystemMediaTransportControlsSessionManager? _manager;
     private GlobalSystemMediaTransportControlsSession? _session;
     private string _artKey = "";
     private byte[]? _artBytes;
+    private int _artRevision;
+    private CancellationTokenSource? _coverCts;
 
     public event Action? Changed;
 
@@ -110,6 +117,7 @@ public sealed class MediaSessionService : IDisposable
         _session = next;
         _artKey = "";
         _artBytes = null;
+        CancelCoverFetch();
 
         // Если сменился источник, но какая-то сессия ещё не отдала метаданные,
         // через мгновение попробуем выбрать снова.
@@ -161,6 +169,14 @@ public sealed class MediaSessionService : IDisposable
             {
                 _artKey = key;
                 _artBytes = await ReadThumbnailAsync(props?.Thumbnail);
+                _artRevision++;
+                CancelCoverFetch();
+
+                // Яндекс Музыка отдаёт в SMTC маленькую обложку 150×150, а иногда не отдаёт
+                // её вовсе. Тогда фоново ищем обложку 1000×1000 в каталоге Яндекс Музыки:
+                // при успехе она заменит маленькую/заглушку и вызовет Changed.
+                if (!string.IsNullOrWhiteSpace(title) && NeedsHighResCover(_artBytes))
+                    StartCoverFetch(key, title, artist, album);
             }
 
             var status = info?.PlaybackStatus ?? GlobalSystemMediaTransportControlsSessionPlaybackStatus.Closed;
@@ -176,6 +192,7 @@ public sealed class MediaSessionService : IDisposable
                 Album = album,
                 Source = source,
                 ArtKey = key,
+                ArtRevision = _artRevision,
                 Art = _artBytes,
                 Playing = status == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing,
                 HasTimeline = hasTimeline,
@@ -194,6 +211,59 @@ public sealed class MediaSessionService : IDisposable
         {
             System.Diagnostics.Debug.WriteLine("ReadSnapshotAsync failed: " + ex);
             return null;
+        }
+    }
+
+    private static bool NeedsHighResCover(byte[]? art)
+    {
+        if (art == null || art.Length == 0) return true;
+        int width = TryGetImageWidth(art);
+        // Если формат не распознан, но картинка есть — доверяем источнику.
+        return width > 0 && width < HighResCoverMinWidth;
+    }
+
+    private void StartCoverFetch(string key, string title, string artist, string album)
+    {
+        var cts = new CancellationTokenSource();
+        _coverCts = cts;
+        _ = FetchCoverAsync(key, title, artist, album, cts);
+    }
+
+    private async Task FetchCoverAsync(string key, string title, string artist, string album, CancellationTokenSource cts)
+    {
+        try
+        {
+            byte[]? bytes = await _covers.FindCoverAsync(title, artist, album, cts.Token);
+            if (cts.IsCancellationRequested) return;
+            if (key == _artKey && bytes != null && bytes.Length > 0)
+            {
+                _artBytes = bytes;
+                _artRevision++;
+                RaiseChanged();
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // трек сменился или приложение закрывается
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine("Cover fetch failed: " + ex);
+        }
+        finally
+        {
+            if (ReferenceEquals(_coverCts, cts)) _coverCts = null;
+            cts.Dispose();
+        }
+    }
+
+    private void CancelCoverFetch()
+    {
+        var cts = _coverCts;
+        _coverCts = null;
+        if (cts != null)
+        {
+            try { cts.Cancel(); } catch { }
         }
     }
 
@@ -223,6 +293,46 @@ public sealed class MediaSessionService : IDisposable
             reader?.Dispose();
             stream?.Dispose();
         }
+    }
+
+    /// <summary>Ширина PNG/JPEG по заголовку; 0 — если формат неизвестен.</summary>
+    private static int TryGetImageWidth(byte[] bytes)
+    {
+        if (bytes.Length >= 24 &&
+            bytes[0] == 0x89 && bytes[1] == 0x50 && bytes[2] == 0x4E && bytes[3] == 0x47)
+        {
+            return (bytes[16] << 24) | (bytes[17] << 16) | (bytes[18] << 8) | bytes[19];
+        }
+
+        if (bytes.Length >= 4 && bytes[0] == 0xFF && bytes[1] == 0xD8)
+        {
+            int pos = 2;
+            while (pos + 3 < bytes.Length)
+            {
+                if (bytes[pos] != 0xFF)
+                {
+                    pos++;
+                    continue;
+                }
+                while (pos < bytes.Length && bytes[pos] == 0xFF) pos++;
+                if (pos >= bytes.Length) break;
+
+                byte marker = bytes[pos++];
+                if (marker == 0xD8 || marker == 0x01 || (marker >= 0xD0 && marker <= 0xD7)) continue;
+                if (marker == 0xD9 || marker == 0xDA) break;
+                if (pos + 1 >= bytes.Length) break;
+
+                int segLen = (bytes[pos] << 8) | bytes[pos + 1];
+                if (segLen < 2 || pos + segLen > bytes.Length) break;
+
+                if (marker >= 0xC0 && marker <= 0xCF && marker != 0xC4 && marker != 0xC8 && marker != 0xCC)
+                {
+                    if (segLen >= 7) return (bytes[pos + 5] << 8) | bytes[pos + 6];
+                }
+                pos += segLen;
+            }
+        }
+        return 0;
     }
 
     private static string FormatSource(string aumid)
@@ -256,6 +366,8 @@ public sealed class MediaSessionService : IDisposable
     {
         try
         {
+            CancelCoverFetch();
+            _covers.Dispose();
             if (_session != null)
             {
                 _session = null;
