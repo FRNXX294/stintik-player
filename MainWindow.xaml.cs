@@ -42,6 +42,7 @@ public partial class MainWindow : Window
     private const uint SwpNoZOrder = 0x0004;
     private const uint SwpNoActivate = 0x0010;
     private const uint SwpFrameChanged = 0x0020;
+    private static readonly IntPtr HwndTopmost = new IntPtr(-1);
 
     [DllImport("user32.dll", EntryPoint = "GetWindowLongW")]
     private static extern int GetWindowLong(IntPtr hWnd, int nIndex);
@@ -260,6 +261,20 @@ public partial class MainWindow : Window
             {
                 // hWndInsertAfter = полноэкранное окно → наше окно встаёт сразу за ним (ниже него).
                 SetWindowPos(handle, fullscreenWindow, 0, 0, 0, 0,
+                    SwpNoMove | SwpNoSize | SwpNoActivate);
+            }
+        }
+        else if (fullscreen && _topmostMode == AppSettings.ModeAlwaysOnTop)
+        {
+            IntPtr handle = new WindowInteropHelper(this).Handle;
+            if (handle != IntPtr.Zero)
+            {
+                // Игра в полноэкранном режиме нередко сама является topmost-окном (CS2 и др.):
+                // при активации она встаёт в начало topmost-слоя выше плеера, и одного флага
+                // Topmost недостаточно. Поэтому на каждом тике таймера (350 мс) заново поднимаем
+                // окно плеера наверх topmost-слоя — без активации, без фокуса и оставаясь
+                // «сквозным» для мыши (WS_EX_TRANSPARENT | WS_EX_NOACTIVATE уже выставлены).
+                SetWindowPos(handle, HwndTopmost, 0, 0, 0, 0,
                     SwpNoMove | SwpNoSize | SwpNoActivate);
             }
         }
