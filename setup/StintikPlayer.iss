@@ -3,7 +3,7 @@
 ; Результат: dist\StintikPlayerSetup.exe
 
 #define AppName "Stintik Player"
-#define AppVersion "0.2.1"
+#define AppVersion "0.2.2"
 #define AppPublisher "Stintik"
 #define AppExeName "StintikPlayer.exe"
 #define AppExePath "..\dist\StintikPlayer.exe"
@@ -14,7 +14,7 @@ AppName={#AppName}
 AppVersion={#AppVersion}
 AppVerName={#AppName} {#AppVersion}
 AppPublisher={#AppPublisher}
-VersionInfoVersion=0.2.1.0
+VersionInfoVersion=0.2.2.0
 VersionInfoProductName={#AppName} Setup
 VersionInfoProductVersion={#AppVersion}
 VersionInfoDescription={#AppName} — установщик

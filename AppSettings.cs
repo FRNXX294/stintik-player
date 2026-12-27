@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -26,6 +27,12 @@ public sealed class AppSettings
 
     /// <summary>Сворачивать окно в трей, когда музыка остановлена/на паузе, и плавно показывать при возобновлении.</summary>
     public bool AutoHideOnStop { get; set; } = true;
+
+    /// <summary>В режиме 1 отключать «Оптимизацию полного экрана» Windows для игр, чтобы плеер был виден поверх них.</summary>
+    public bool DisableFullscreenOptimizations { get; set; } = true;
+
+    /// <summary>Exe игр, для которых приложение добавило флаг DISABLEDXMAXIMIZEDWINDOWEDMODE (чтобы вернуть как было).</summary>
+    public List<string>? FullscreenOptimizationExes { get; set; }
 
     private static string Folder =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "StintikPlayer");

@@ -13,14 +13,16 @@ public sealed class TrayIcon : IDisposable
     private readonly ToolStripMenuItem _modeAlwaysItem;
     private readonly ToolStripMenuItem _modeExceptFullscreenItem;
     private readonly ToolStripMenuItem _modeNormalItem;
+    private readonly ToolStripMenuItem _disableFsoItem;
     private readonly ToolStripMenuItem _autoHideItem;
 
     public event Action? ToggleVisibility;
     public event Action<int>? TopmostModeChanged;
+    public event Action<bool>? DisableFullscreenOptimizationsToggled;
     public event Action<bool>? AutoHideToggled;
     public event Action? ExitRequested;
 
-    public TrayIcon(int topmostMode, bool autoHideOnStop)
+    public TrayIcon(int topmostMode, bool autoHideOnStop, bool disableFullscreenOptimizations)
     {
         var menu = new ContextMenuStrip();
 
@@ -36,6 +38,13 @@ public sealed class TrayIcon : IDisposable
         _modeNormalItem = new ToolStripMenuItem("Не поверх окон");
         _modeNormalItem.Click += (_, _) => TopmostModeChanged?.Invoke(AppSettings.ModeNormal);
 
+        _disableFsoItem = new ToolStripMenuItem("Поверх полноэкранных игр (отключить оптимизацию полного экрана)")
+        {
+            CheckOnClick = true,
+            Checked = disableFullscreenOptimizations,
+        };
+        _disableFsoItem.Click += (_, _) => DisableFullscreenOptimizationsToggled?.Invoke(_disableFsoItem.Checked);
+
         _autoHideItem = new ToolStripMenuItem("Сворачивать в трей при остановке музыки")
         {
             CheckOnClick = true,
@@ -48,6 +57,7 @@ public sealed class TrayIcon : IDisposable
         menu.Items.Add(_modeAlwaysItem);
         menu.Items.Add(_modeExceptFullscreenItem);
         menu.Items.Add(_modeNormalItem);
+        menu.Items.Add(_disableFsoItem);
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(_autoHideItem);
         menu.Items.Add(new ToolStripSeparator());
@@ -79,6 +89,11 @@ public sealed class TrayIcon : IDisposable
     public void SetAutoHide(bool enabled)
     {
         _autoHideItem.Checked = enabled;
+    }
+
+    public void SetDisableFullscreenOptimizations(bool enabled)
+    {
+        _disableFsoItem.Checked = enabled;
     }
 
     public void ShowBalloon(string title, string text)

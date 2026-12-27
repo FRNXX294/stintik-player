@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
@@ -94,6 +95,10 @@ public partial class MainWindow : Window
     private bool _isClickThrough;
     private bool _clickThroughApplied;
 
+    // Отключение «Оптимизации полного экрана» Windows для игр (режим 1, без хуков).
+    private readonly HashSet<string> _fsoCheckedExes = new(StringComparer.OrdinalIgnoreCase);
+    private IntPtr _lastFsoWindow;
+
     // Автоскрытие/показ по состоянию воспроизведения.
     private bool _hasMediaSnapshot;           // ждём первый снимок SMTC, чтобы не спрятаться раньше времени
     private bool _autoHidden;                 // окно скрыто именно из-за остановки музыки
@@ -136,9 +141,10 @@ public partial class MainWindow : Window
 
     public async Task InitializeAsync()
     {
-        _tray = new TrayIcon(_topmostMode, _settings.AutoHideOnStop);
+        _tray = new TrayIcon(_topmostMode, _settings.AutoHideOnStop, _settings.DisableFullscreenOptimizations);
         _tray.ToggleVisibility += OnTrayToggleVisibility;
         _tray.TopmostModeChanged += mode => Dispatcher.Invoke(() => SetTopmostMode(mode));
+        _tray.DisableFullscreenOptimizationsToggled += enabled => Dispatcher.Invoke(() => SetDisableFullscreenOptimizations(enabled));
         _tray.AutoHideToggled += enabled => Dispatcher.Invoke(() => SetAutoHideOnStop(enabled));
         _tray.ExitRequested += () => Dispatcher.Invoke(ExitApp);
 
@@ -276,6 +282,7 @@ public partial class MainWindow : Window
                 // «сквозным» для мыши (WS_EX_TRANSPARENT | WS_EX_NOACTIVATE уже выставлены).
                 SetWindowPos(handle, HwndTopmost, 0, 0, 0, 0,
                     SwpNoMove | SwpNoSize | SwpNoActivate);
+                EnsureFullscreenOptimizationOff(fullscreenWindow);
             }
         }
     }
@@ -852,6 +859,67 @@ public partial class MainWindow : Window
         }
 
         if (save) _settings.Save();
+    }
+
+    /// <summary>
+    /// Пока игра на полном экране в режиме 1, один раз отключает для её exe «Оптимизацию полного
+    /// экрана» Windows, если она ещё не отключена. Без этого Windows 11 не рисует поверх игры
+    /// обычные topmost-окна (хуки не используются: только флаг совместимости в HKCU, per-user,
+    /// обратимо; применяется после полного перезапуска игры).
+    /// </summary>
+    private void EnsureFullscreenOptimizationOff(IntPtr fullscreenWindow)
+    {
+        if (!_settings.DisableFullscreenOptimizations || _tray == null) return;
+        if (fullscreenWindow == IntPtr.Zero || fullscreenWindow == _lastFsoWindow) return;
+        _lastFsoWindow = fullscreenWindow;
+
+        if (!FullscreenOptimization.TryGetWindowProcess(fullscreenWindow, out string exePath, out string displayName))
+            return;
+        if (_fsoCheckedExes.Contains(exePath)) return;
+        _fsoCheckedExes.Add(exePath);
+
+        if (FullscreenOptimization.HasFlag(exePath)) return;
+        if (!FullscreenOptimization.SetFlag(exePath)) return;
+
+        var list = _settings.FullscreenOptimizationExes ??= new List<string>();
+        if (!list.Exists(x => string.Equals(x, exePath, StringComparison.OrdinalIgnoreCase)))
+        {
+            list.Add(exePath);
+            _settings.Save();
+        }
+
+        _tray.ShowBalloon("Stintik Player",
+            $"Для «{displayName}» отключена оптимизация полного экрана, чтобы плеер был виден поверх игры. Полностью перезапустите игру — настройка применится при следующем запуске.");
+    }
+
+    private void SetDisableFullscreenOptimizations(bool enabled, bool save = true)
+    {
+        _settings.DisableFullscreenOptimizations = enabled;
+        _tray?.SetDisableFullscreenOptimizations(enabled);
+        _fsoCheckedExes.Clear();
+        _lastFsoWindow = IntPtr.Zero;
+
+        if (!enabled)
+        {
+            int restored = 0;
+            var list = _settings.FullscreenOptimizationExes;
+            if (list != null && list.Count > 0)
+            {
+                foreach (string exePath in list)
+                    if (FullscreenOptimization.RemoveFlag(exePath)) restored++;
+                list.Clear();
+            }
+
+            if (save) _settings.Save();
+            if (restored > 0)
+                _tray?.ShowBalloon("Stintik Player",
+                    "Оптимизация полного экрана возвращена. Изменения вступят в силу после перезапуска игр.");
+        }
+        else
+        {
+            if (save) _settings.Save();
+            ApplyEffectiveTopmost();
+        }
     }
 
     /// <summary>«Подпрыгивание» обложки на басах: масштаб RenderTransform (без пересчёта layout)

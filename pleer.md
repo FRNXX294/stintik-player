@@ -1,26 +1,29 @@
 # pleer — Stintik Player (мини-плеер «сейчас играет» для Windows)
 
 > **Файл-шпаргалка для возврата к проекту или передачи другому агенту. Читать первым.**
-> Дата: 26.12.2026. Пользователь общается на русском — отвечать по-русски.
+> Дата: 27.12.2026. Пользователь общается на русском — отвечать по-русски.
 > Проект лежит в `C:\Users\thega\Desktop\плеер`.
 > Для ИИ-агентов есть короткая памятка `AGENTS.md`, история изменений — в `CHANGELOG.md`.
 
-## Текущее состояние (26.12.2026)
+## Текущее состояние (27.12.2026)
 
-- Версия **v0.2.1** (тег `v0.2.1`), ветка `main`. Краткая история версий — `VERSIONS.md`, список
-  задач — `TASKS.md`.
+- Версия **v0.2.2** (тег `v0.2.2`), ветка `main`; remote `origin` —
+  `https://github.com/FRNXX294/stintik-player` (публичный). Краткая история версий — `VERSIONS.md`,
+  список задач — `TASKS.md`.
 - Git-репозиторий полностью установлен и настроен: **Git for Windows 2.56.1.2** (`C:\Program Files\Git`).
   Метаданные репозитория лежат в папке `git` рядом с исходниками; в корне — файл `.git` с `gitdir: git`.
-- Что работает: см. `CHANGELOG.md` → `[0.2.1]` и `[0.2.0]`. Коротко: обложки из API Яндекс Музыки,
-  круглая вращающаяся обложка, реакция на сильные басы (WASAPI loopback, NAudio), три режима окна
-  («поверх всех окон» — в полноэкранных играх виден, но сквозной для мыши, в т.ч. поверх игр, чьё окно
-  само topmost, как CS2; «поверх всех, кроме полноэкранных» — в полноэкранных играх скрыт под ними;
-  в оконном режиме оба видны и кликабельны), плавное авто-сворачивание в трей при остановке музыки,
-  защита от двойного запуска, тёмно-неоновый редизайн, векторное масштабирование. Собран
-  самодостаточный single-file exe (~72,3 МБ) со встроенной иконкой `app.ico`; на рабочем столе —
-  ярлык `Stintik Player.lnk`. Для передачи другу собран установщик `setup\dist\StintikPlayerSetup.exe`
-  (~67,8 МБ, Inno Setup 7.1.1). Следующая версия (v0.3.0) — автообновление внутри приложения через
-  GitHub Releases (см. `TASKS.md`).
+  Fine-grained PAT пользователя в файлы/конфиг не записывается (передаётся только в заголовке при push).
+- Что работает: см. `CHANGELOG.md` → `[0.2.2]`, `[0.2.1]` и `[0.2.0]`. Коротко: обложки из API
+  Яндекс Музыки, круглая вращающаяся обложка, реакция на сильные басы (WASAPI loopback, NAudio), три
+  режима окна («поверх всех окон» — в полноэкранных играх виден, но сквозной для мыши, в т.ч. поверх
+  игр, чьё окно само topmost, как CS2; с v0.2.2 также отключает «Оптимизацию полного экрана» Windows
+  для exe игры, чтобы плеер был виден в F11-Minecraft; «поверх всех, кроме полноэкранных» — в
+  полноэкранных играх скрыт под ними; в оконном режиме оба видны и кликабельны), плавное
+  авто-сворачивание в трей при остановке музыки, защита от двойного запуска, тёмно-неоновый редизайн,
+  векторное масштабирование. Собран самодостаточный single-file exe (~72,3 МБ) со встроенной иконкой
+  `app.ico`; на рабочем столе — ярлык `Stintik Player.lnk`. Для передачи другу собран установщик
+  `setup\dist\StintikPlayerSetup.exe` (~67,8 МБ, Inno Setup 7.1.1). Следующая версия (v0.3.0) —
+  автообновление внутри приложения через GitHub Releases (репозиторий и токен уже есть, см. `TASKS.md`).
 
 ## Что это
 
@@ -42,9 +45,12 @@
 - в полноэкранной игре/видео на том же мониторе: в режиме 1 плеер **виден поверх игры, но сквозной
   для мыши** (`WS_EX_TRANSPARENT | WS_EX_NOACTIVATE` — клики и движение уходят в игру, окно не
   активируется); если окно игры само topmost (CS2 и др.), плеер раз в 350 мс переподнимается наверх
-  topmost-слоя, поэтому не прячется под игрой; в режиме 2 плеер **скрыт под полноэкранным окном**
-  (снимается `Topmost`, окно опускается в z-order под HWND полноэкранного окна) и тоже не перехватывает
-  мышь; в оконном режиме оба режима видимы и кликабельны;
+  topmost-слоя, поэтому не прячется под игрой; с v0.2.2 для полноэкранной игры плеер также отключает
+  «Оптимизацию полного экрана» Windows (FSO) для exe игры (флаг
+  `DISABLEDXMAXIMIZEDWINDOWEDMODE`, per-user, обратимо, без хуков; действует после перезапуска игры) —
+  иначе Windows 11 не выводит обычные topmost-окна поверх F11-Minecraft; в режиме 2 плеер **скрыт под
+  полноэкранным окном** (снимается `Topmost`, окно опускается в z-order под HWND полноэкранного окна)
+  и тоже не перехватывает мышь; в оконном режиме оба режима видимы и кликабельны;
 - **авто-сворачивание в трей**: при остановке/паузе музыки окно плавно затухает и скрывается,
   при возобновлении — плавно появляется без перехвата фокуса (можно отключить галочкой в трее);
 - **один экземпляр**: повторный запуск показывает/поднимает уже открытое окно и выходит;
@@ -66,7 +72,7 @@
 ## Стек и окружение
 
 - **C# / WPF**, `TargetFramework net10.0-windows10.0.19041.0`, `UseWPF` + `UseWindowsForms` (для `NotifyIcon`),
-  `Nullable=enable`, `ImplicitUsings=disable`, версия `0.2.1`.
+  `Nullable=enable`, `ImplicitUsings=disable`, версия `0.2.2`.
 - **NuGet:** `NAudio 2.2.1` — WASAPI loopback для бас-реакции.
 - WinRT-проекции Windows SDK подтягиваются NuGet-пакетом при restore (сеть нужна только для восстановления).
 - На машине нет Python и Node — не использовать их. .NET SDK: 10.0.301.
@@ -77,7 +83,7 @@
 
 | Файл | Назначение |
 |------|-----------|
-| `StintikPlayer.csproj` | проект .NET 10 WPF, `NAudio 2.2.1`, версия 0.2.1, `<ApplicationIcon>app.ico</ApplicationIcon>` |
+| `StintikPlayer.csproj` | проект .NET 10 WPF, `NAudio 2.2.1`, версия 0.2.2, `<ApplicationIcon>app.ico</ApplicationIcon>` |
 | `app.ico` | иконка приложения (7 размеров 16–256 px), встраивается в exe и используется ярлыком |
 | `App.xaml`, `App.xaml.cs` | запуск, `ShutdownMode=OnExplicitShutdown`, single-instance, лог ошибок |
 | `MainWindow.xaml` | вёрстка карточки (тёмный неон), круглая обложка, хало баса, кнопки, стили, тултипы |
@@ -86,6 +92,7 @@
 | `CoverArtService.cs` | поиск и загрузка обложек из API Яндекс Музыки (без токена), сопоставление, кэш 15 мин |
 | `BassReactor.cs` | захват системного звука (WASAPI loopback, NAudio): выбор устройства, DSP, импульсы для UI |
 | `FullscreenDetector.cs` | определяет полноэкранное приложение на переднем плане на том же мониторе |
+| `FullscreenOptimization.cs` | без хуков отключает «Оптимизацию полного экрана» Windows для exe полноэкранной игры (флаг `DISABLEDXMAXIMIZEDWINDOWEDMODE` в `HKCU\...\AppCompatFlags\Layers`), исключает системные/UWP/не-игровые приложения |
 | `TrayIcon.cs` | `NotifyIcon`, меню трея, иконка рисуется в коде (градиент + 3 белые полоски) |
 | `AppSettings.cs` | JSON-настройки в `%APPDATA%\StintikPlayer\settings.json` |
 | `run.bat` | запуск exe или `dotnet run` |
@@ -284,6 +291,15 @@
     сами являются topmost-окном и при активации встают выше плеера, поэтому одного флага `Topmost`
     недостаточно — окно заново поднимается наверх topmost-слоя без активации/фокуса, оставаясь
     сквозным для мыши (`WS_EX_TRANSPARENT|WS_EX_NOACTIVATE` уже выставлены).
+    Здесь же в v0.2.2 вызывается `EnsureFullscreenOptimizationOff(fullscreenWindow)`: для нового
+    fullscreen-окна определяется exe процесса (`FullscreenOptimization.TryGetWindowProcess`), и если
+    это не системное/UWP-приложение и не не-игра (см. списки в `FullscreenOptimization.cs`), для exe
+    один раз выставляется флаг `DISABLEDXMAXIMIZEDWINDOWEDMODE` в
+    `HKCU\Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers` (с `~`, остальные флаги
+    сохраняются). Путь дописывается в `settings.json → FullscreenOptimizationExes`, показывается
+    balloon «…перезапустите игру». Если флаг уже был (например, у CS2) — приложение его не меняет и в
+    свой список не добавляет. `_lastFsoWindow`/`_fsoCheckedExes` не дают повторять проверку на каждом
+    тике; сбрасываются при переключении опции в трее.
   - Итог: режим 1 в полноэкранном приложении — `Topmost=true` + `WS_EX_TRANSPARENT|NOACTIVATE`,
     окно выше topmost-окна игры (виден, но сквозной для мыши); режим 2 — `Topmost=false` +
     click-through + под полноэкранным окном (не виден, мышь не перехватывает); вне полноэкранного
@@ -307,13 +323,23 @@
 ### Трей и настройки
 - `TrayIcon`: левый клик — `ToggleVisibility`; меню: «Показать / скрыть», разделитель,
   «Поверх всех окон» / «Поверх всех, кроме полноэкранных» / «Не поверх окон» (галочка у текущего),
-  разделитель, «Сворачивать в трей при остановке музыки» (CheckOnClick, по умолчанию включено),
-  разделитель, «Выход». События: `ToggleVisibility`, `TopmostModeChanged`, `AutoHideToggled`, `ExitRequested`.
+  «Поверх полноэкранных игр (отключить оптимизацию полного экрана)» (CheckOnClick, по умолчанию
+  включено, с v0.2.2), разделитель, «Сворачивать в трей при остановке музыки» (CheckOnClick, по
+  умолчанию включено), разделитель, «Выход». События: `ToggleVisibility`, `TopmostModeChanged`,
+  `DisableFullscreenOptimizationsToggled`, `AutoHideToggled`, `ExitRequested`.
   Иконка трея рисуется в коде (скруглённый квадрат с градиентом + 3 полоски).
 - `AppSettings` (`%APPDATA%\StintikPlayer\settings.json`): `Left`, `Top`, `Width` (по умолчанию 440,
   при загрузке вне [330, 880] → 440), `TopmostMode` (0/1/2; при отсутствии — миграция:
   `Topmost == false` → 0, иначе → 2), `Topmost` (устаревшее, только чтение, `[JsonIgnore(WhenWritingNull)]`),
-  `HideHintShown`, `AutoHideOnStop` (по умолчанию `true`). `ResolveTopmostMode()` вызывает `Load()`.
+  `HideHintShown`, `AutoHideOnStop` (по умолчанию `true`), `DisableFullscreenOptimizations` (по
+  умолчанию `true`, с v0.2.2), `FullscreenOptimizationExes` (список exe, которым приложение само
+  добавило флаг FSO, чтобы вернуть при выключении опции; `null`/пусто — нечего возвращать).
+  `ResolveTopmostMode()` вызывает `Load()`.
+- `SetDisableFullscreenOptimizations(enabled)`: сохраняет опцию, обновляет галочку, сбрасывает
+  кэш проверки; при выключении проходит по `FullscreenOptimizationExes`, снимает только флаг
+  `DISABLEDXMAXIMIZEDWINDOWEDMODE` (`RemoveFlag`, остальные флаги и `~` сохраняются; если флагов не
+  осталось — значение удаляется), очищает список, сохраняет настройки и показывает balloon; при
+  включении — сохраняет и сразу вызывает `ApplyEffectiveTopmost()`.
 
 ### Иконки
 Векторные `Path` (`Data` в `MainWindow.xaml`) для Play/Pause/Prev/Next/Pin/Hide/Close — чёткие на любом масштабе.
@@ -325,8 +351,25 @@
   --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
   -p:EnableCompressionInSingleFile=true -p:DebugType=None -p:DebugSymbols=false -o dist` собирает
   самодостаточный `dist\StintikPlayer.exe` ~72,3 МБ; запускается без установленного .NET, версия
-  0.2.1, `error.log` не появляется. Ярлык `Stintik Player.lnk` на рабочем столе проверен
-  (target/workdir/icon указывают на `dist\StintikPlayer.exe`).
+  0.2.2 (75 857 135 байт), `error.log` не появляется. Ярлык `Stintik Player.lnk` на рабочем столе
+  проверен (target/workdir/icon указывают на `dist\StintikPlayer.exe`).
+- v0.2.2, живая диагностика Minecraft (27.12.2026, PrismLauncher `TerraFirmaGreg-Modern`, Minecraft
+  1.20.1 Forge, окно `GLFW30`, PID `javaw.exe` 12188): логгер `%TEMP%\opencode\fs_live_diag.ps1` →
+  `fs_live_diag.log`. До F11 окно `-8,-8,1928,1040` (`coversMon=False`), плеер не сквозной; после F11
+  (20:33:27) окно `0,0,1920,1080` (`coversMon=True`, style `0x960A0000`, ex `0x00040010`), плеер
+  `ex=0x08080028` (`topmost=True, clickThrough=True, noActivate=True`), в z-order выше игры,
+  `WindowFromPoint` в центре плеера → окно `GLFW30`; при этом на экране плеер не виден — Windows 11
+  не композитит topmost-окна поверх FSO-игры. У `cs2.exe` в `AppCompatFlags\Layers` уже был
+  `~ DISABLEDXMAXIMIZEDWINDOWEDMODE WIN8RTM`, у `javaw.exe` — не было; для
+  `PrismLauncher\java\java-runtime-gamma\bin\javaw.exe` флаг выставлен (вручную при диагностике,
+  далее приложение делает это само).
+- v0.2.2, ложное срабатывание: при проверке установщика «Ножницы» (`SnippingTool.exe` из
+  `Program Files\WindowsApps`) на мгновение стали foreground fullscreen, и старая сборка добавила им
+  флаг FSO и запись в `FullscreenOptimizationExes`. Исправлено: `IsSystemPath` (Windows,
+  `Program Files\WindowsApps`, `%LOCALAPPDATA%\Microsoft\WindowsApps`) + расширенный список имён;
+  значение в реестре и запись в настройках убраны.
+- v0.2.2, живая проверка «плеер виден в F11-Minecraft после полного перезапуска игры» — ещё
+  ожидается от пользователя (флаг уже стоит; см. `TASKS.md`).
 - Живые треки Яндекс Музыки (в т.ч. «Young Kid» — IVOXYGEN, «нравится» — ethan evans): обложка из API
   в круге, название/исполнитель, прогресс, эквалайзер; при воспроизведении обложка вращается,
   на паузе замирает.
@@ -361,21 +404,23 @@
   чёткие, обложка и хало масштабируются.
 - Трей: скрытие/возврат через UIA/иконку; balloon при первом ручном скрытии.
 
-- Установщик проверен полным циклом (v0.2.0 и v0.2.1; ниже — прогон v0.2.1 26.12.2026): тихая
-  установка (`/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /TASKS=desktopicon /DIR=<temp>`) — exit 0,
-  установлены `StintikPlayer.exe` 72,34 МБ (0.2.1.0) и `unins000.exe`; ярлыки на рабочем столе и в
+- Установщик проверен полным циклом (v0.2.0, v0.2.1, v0.2.2; ниже — прогон v0.2.2 27.12.2026):
+  тихая установка (`/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /TASKS=desktopicon /DIR=<temp>`) — exit 0,
+  установлены `StintikPlayer.exe` 72,34 МБ (0.2.2.0) и `unins000.exe`; ярлыки на рабочем столе и в
   «Пуск» указывают на установленную копию; запись HKCU
   `Uninstall\{8F3B2C6E-5A1D-4E9B-9C7A-3D2F1B6E4A90}_is1` (`DisplayName=Stintik Player`,
-  `DisplayVersion=0.2.1`, `Publisher=Stintik`, `UninstallString`, `DisplayIcon`); установленная копия
+  `DisplayVersion=0.2.2`, `Publisher=Stintik`, `UninstallString`, `DisplayIcon`); установленная копия
   запускается (окно видно, `error.log` нет); тихое удаление — exit 0, папка, оба ярлыка и запись
-  реестра удалены за 1,8 с; рабочий ярлык и dist-плеер восстановлены. Authenticode установщика —
-  `NotSigned` (SmartScreen предупредит).
+  реестра удалены за ~1,6 с; рабочий ярлык и dist-плеер восстановлены. Authenticode установщика —
+  `NotSigned` (SmartScreen предупредит). Размер установщика 0.2.2 — 71 080 541 байт, SHA-256
+  `E4BE8848EE679E444995E1C46BF18741BD0EEB46D300EE7AB9D988F27AD5E1D7` (совпадает с копией в
+  `Desktop\setup player`).
 
 ## Установщик (`setup`)
 
 - `setup\StintikPlayer.iss` — Inno Setup 7.1.1 (сценарий совместим с 6.3+); `.iss` сохранён с
   UTF-8 BOM (кириллица в описаниях). `AppId={{8F3B2C6E-5A1D-4E9B-9C7A-3D2F1B6E4A90}`,
-  `AppName=Stintik Player`, `AppVersion=0.2.1`, `AppPublisher=Stintik`, `PrivilegesRequired=lowest`,
+  `AppName=Stintik Player`, `AppVersion=0.2.2`, `AppPublisher=Stintik`, `PrivilegesRequired=lowest`,
   `DefaultDirName={localappdata}\Programs\Stintik Player`, `DisableDirPage=yes`,
   `DisableProgramGroupPage=yes`, `ArchitecturesAllowed=x64compatible`,
   `ArchitecturesInstallIn64BitMode=x64compatible`, `MinVersion=10.0.19041`, `Compression=lzma2/fast`,
@@ -415,10 +460,18 @@
   монитор (±2 px) того же монитора, что и плеер; «оконный» прямоугольник меньше монитора не считается
   (для него плеер в режимах 1/2 остаётся topmost и кликабелен). В режиме 1 в полноэкранной игре
   плеер виден (в т.ч. поверх игр, чьё окно само topmost, — с v0.2.1), но не кликабелен (управление —
-  из трея или после выхода из полноэкранного режима). В **эксклюзивном полноэкранном режиме**
-  (exclusive fullscreen) обычное topmost-окно Windows поверх игры не гарантируется; без хуков/инъекций
-  в игру это не решается (сознательно не делаем) — помогает оконный/безрамочный режим игры.
-  Проверка v0.2.1 была на имитации topmost-полноэкранного окна, не в самой CS2.
+  из трея или после выхода из полноэкранного режима). С v0.2.2 дополнительно отключается
+  «Оптимизация полного экрана» Windows (FSO) для exe полноэкранной игры: Windows 11 переводит
+  F11-Minecraft (`GLFW30`, borderless) в независимый flip-режим и не композитит поверх него обычные
+  topmost-окна; флаг `DISABLEDXMAXIMIZEDWINDOWEDMODE` в `AppCompatFlags\Layers` (per-user, HKCU)
+  оставляет игру в обычном безрамочном окне, где плеер виден и сквозен. Настройка действует только
+  после **полного перезапуска игры**, файлы игры не меняются, отключается галочкой в трее (снимается
+  только наш флаг). Системные/UWP-приложения, браузеры, лаунчеры, «Ножницы», Game Bar не трогаются.
+  Если игра запущена от администратора, а плеер — нет, путь к exe может быть недоступен. Настоящий
+  **эксклюзивный полноэкранный режим** (exclusive fullscreen, не FSO) без хуков/инъекций в игру
+  по-прежнему не гарантируется (сознательно не делаем) — помогает оконный/безрамочный режим игры.
+  Проверка v0.2.1 была на имитации topmost-полноэкранного окна; v0.2.2 в F11-Minecraft ждёт живой
+  проверки после перезапуска игры (флаг уже выставлен).
 - **Автообновления в приложении пока нет** — запланировано на v0.3.0 (GitHub Releases, кнопка
   «Обновить», проверка `latest.json`, SHA-256, тихая установка/перезапуск; см. `TASKS.md`).
   Установщик без цифровой подписи (SmartScreen может предупредить).
@@ -435,9 +488,13 @@
   в папке `git\` внутри проекта**, а не в скрытой `.git`. В корне — файл `.git` с содержимым `gitdir: git`.
   При копировании/переносе проекта переносить папку `git` и файл `.git` вместе с исходниками.
 - Локальная подпись коммитов: `user.name=opencode`, `user.email=opencode@local`.
-- Теги: `v0.1.0`, `v0.2.0`, `v0.2.1`. История: `git log --oneline --decorate`, `CHANGELOG.md`,
+- Теги: `v0.1.0`, `v0.2.0`, `v0.2.1`, `v0.2.2`. История: `git log --oneline --decorate`, `CHANGELOG.md`,
   `VERSIONS.md`.
-- Удалённого репозитория (remote) нет; при необходимости добавить `git remote add origin <url>`.
+- Remote `origin` — `https://github.com/FRNXX294/stintik-player.git` (публичный репозиторий
+  пользователя, создан 27.12.2026). Аутентификация — fine-grained PAT из чата, **только через
+  временный заголовок** `git -c http.extraHeader="Authorization: Basic <base64(x-access-token:TOKEN)>"`
+  (или `Bearer` для REST API); в URL remote, `.git/config` и файлы проекта токен не записывать.
+  Токен был отправлен в чат — в конце работ предложить пользователю отозвать/перевыпустить его.
 - Сборки (`bin/`, `obj/`, `dist/`) и логи в git не попадают.
 
 ## Подводные камни для следующего агента
@@ -476,8 +533,23 @@
   (350 мс) заново вызывать `SetWindowPos(handle, HWND_TOPMOST, 0,0,0,0,
   SWP_NOMOVE|SWP_NOSIZE|SWP_NOACTIVATE)` — без активации/фокуса и не снимая click-through. Тест —
   полноэкранное окно с `Topmost=true` (`%TEMP%\opencode\fullscreen_test_topmost.ps1`,
-  `fs_topmost_mode1_check.ps1`, скриншот `fs_mode1_visible.png`). В эксклюзивном полноэкранном режиме
-  это не гарантируется (нужны хуки в игру, чего мы не делаем).
+  `fs_topmost_mode1_check.ps1`, скриншот `fs_mode1_visible.png`).
+- **FSO / «Оптимизация полного экрана» (Windows 11) — причина невидимости в Minecraft F11 (v0.2.2):**
+  даже при `Topmost=true`, click-through и z-order выше игры Windows не выводит обычное topmost-окно
+  поверх игры, которую FSO перевёл в independent flip (borderless fullscreen GLFW = `GLFW30`,
+  rect `0,0,1920,1080`, style `0x960A0000`, ex `0x00040010`). Проверка — `fs_live_diag.ps1` /
+  `fs_live_diag.log` (каждые 150 мс пишет foreground/rect/style/ex, окно игрока и `WindowFromPoint`).
+  Решение без хуков — флаг совместимости Windows `DISABLEDXMAXIMIZEDWINDOWEDMODE` в
+  `HKCU\Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers` для exe игры (значение
+  `~ DISABLEDXMAXIMIZEDWINDOWEDMODE`, остальные токены сохраняются). У CS2 такой флаг уже был
+  (`~ DISABLEDXMAXIMIZEDWINDOWEDMODE WIN8RTM`), у `javaw.exe` PrismLauncher — нет. Флаг действует
+  только после полного перезапуска игры. Приложение (`FullscreenOptimization.cs`) ставит его само
+  при обнаружении fullscreen-игры в режиме 1; список своих exe — в `FullscreenOptimizationExes`.
+  **Не ставить флаг системным/UWP-приложениям:** «Ножницы» (`Program Files\WindowsApps\...\
+  SnippingTool.exe`) и другие UWP-оверлеи тоже бывают fullscreen foreground; `IsSystemPath` +
+  `SkippedExeNames` их отсекают. Если правишь списки — проверь, что `SnippingTool.exe` не попадает
+  в реестр и в `FullscreenOptimizationExes`. В настоящем эксклюзивном fullscreen (не FSO) это не
+  гарантируется (нужны хуки в игру, чего мы не делаем).
 - Запущенный `StintikPlayer.exe` блокирует пересборку/публикацию в `dist` — перед публикацией закрыть
   процесс, после проверки запустить `dist\StintikPlayer.exe` (или оставить как нужно пользователю).
 - Ярлык на рабочем столе (у разработчика): `Stintik Player.lnk` → `C:\Users\thega\Desktop\плеер\dist\StintikPlayer.exe`
@@ -494,8 +566,13 @@
 2. Сборка: `dotnet build -c Release`; публикация: команда из раздела «Проверено».
 3. Запустить `dist\StintikPlayer.exe`, проверить на живом треке: обложка, вращение, бас-пульс,
    плавное появление/скрытие при паузе, режимы окна.
-4. Следующая задача — v0.3.0: автообновление в приложении через GitHub Releases (нужны GitHub-репозиторий
-   и доступ на push; схема — в `TASKS.md`). Перед стартом напомнить пользователю о договорённости.
-5. Спросить пользователя, виден ли плеер в CS2 в режиме 1 после фикса v0.2.1.
+4. **v0.3.0: автообновление в приложении через GitHub Releases** — репозиторий
+   `https://github.com/FRNXX294/stintik-player` и fine-grained PAT уже есть (токен только из чата, в
+   файлы не писать); схема — в `TASKS.md`. Первый релиз v0.3.0 выложить вручную/скриптом, дальше
+   обновления идут через кнопку в приложении. Проверить обновление на тестовом релизе (v0.3.0 →
+   v0.3.1 или локальный `latest.json`) до того, как раздавать другу.
+5. Спросить пользователя, виден ли плеер в F11-Minecraft после полного перезапуска игры (v0.2.2,
+   режим 1) и в CS2. Если в Minecraft всё ещё не виден — снять новый лог `fs_live_diag.ps1`
+   (проверить, какой exe у процесса игры, есть ли флаг в реестре, не запущена ли игра от админа).
 6. Идеи: резервные источники обложек (Deezer), настройки таймингов/порогов из UI, горячие клавиши,
    автозапуск, выбор сессии вручную, синхронизация задач с Notion (нужна интеграция).

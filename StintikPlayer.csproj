@@ -9,7 +9,7 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <AssemblyName>StintikPlayer</AssemblyName>
     <RootNamespace>StintikPlayer</RootNamespace>
-    <Version>0.2.1</Version>
+    <Version>0.2.2</Version>
     <ApplicationIcon>app.ico</ApplicationIcon>
     <Product>Stintik Player</Product>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
