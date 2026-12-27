@@ -7,3 +7,7 @@ dist/
 *.suo
 *.log
 git/
+.secrets/
+AGENTS.md
+TASKS.md
+pleer.md
