@@ -4,10 +4,10 @@
 
 Мини-плеер «сейчас играет» для Windows: компактная плавающая карточка с круглой вращающейся обложкой, названием трека, исполнителем, прогрессом и управлением. Работает поверх всех окон, реагирует на басы и умеет оставаться видимым в полноэкранных играх.
 
-[![Скачать StintikPlayerSetup.exe](https://img.shields.io/badge/%E2%AC%87_%D0%A1%D0%BA%D0%B0%D1%87%D0%B0%D1%82%D1%8C-StintikPlayerSetup.exe-8B5CF6?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/FRNXX294/stintik-player/releases/latest/download/StintikPlayerSetup.exe)
-[![Последний релиз](https://img.shields.io/github/v/release/FRNXX294/stintik-player?style=for-the-badge&label=%D0%B2%D0%B5%D1%80%D1%81%D0%B8%D1%8F)](https://github.com/FRNXX294/stintik-player/releases/latest)
-[![Windows](https://img.shields.io/badge/Windows-10%202004%2B%20x64-0078D6?style=flat-square&logo=windows&logoColor=white)](#установка)
-[![.NET](https://img.shields.io/badge/.NET-10-512BD4?style=flat-square&logo=dotnet&logoColor=white)](#сборка-из-исходников)
+[![Скачать StintikPlayerSetup.exe](docs/images/button-download.svg)](https://github.com/FRNXX294/stintik-player/releases/latest/download/StintikPlayerSetup.exe)
+[![Портативная версия StintikPlayer.exe](docs/images/button-portable.svg)](https://github.com/FRNXX294/stintik-player/releases/latest/download/StintikPlayer.exe)
+
+[**Все релизы и история изменений →**](https://github.com/FRNXX294/stintik-player/releases) · Windows 10 2004+ / 11 x64 · .NET внутри
 
 ## Скачать
 
